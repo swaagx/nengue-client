@@ -1,0 +1,19 @@
+# Build artifacts
+nengue-agent/build/
+mod_189/build/
+mod_189/.gradle/
+/com/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Secrets
+.env
+*.env
+
+# Logs / runtime
+*.log

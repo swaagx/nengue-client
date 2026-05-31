@@ -1,0 +1,4 @@
+Agent-Class: com.nengue.agent.NengueAgent
+Can-Redefine-Classes: true
+Can-Retransform-Classes: true
+Premain-Class: com.nengue.agent.NengueAgent

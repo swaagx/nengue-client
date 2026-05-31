@@ -1,0 +1,16 @@
+[
+{
+  "modid": "acpodghost",
+  "name": "AC POD Ghost",
+  "description": "Ghost client 1.8.9 - Reach, Velocity, AutoClick, ClickGUI. Right Shift = menu.",
+  "version": "${version}",
+  "mcversion": "${mcversion}",
+  "url": "",
+  "updateUrl": "",
+  "authorList": ["0809"],
+  "credits": "AC POD by 0809",
+  "logoFile": "",
+  "screenshots": [],
+  "dependencies": []
+}
+]
