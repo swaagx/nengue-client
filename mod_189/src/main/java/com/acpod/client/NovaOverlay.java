@@ -11,19 +11,20 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.relauncher.Side;
 
 @Mod(
-        modid = ACPod.MODID,
-        name = ACPod.NAME,
-        version = ACPod.VERSION,
-        acceptableRemoteVersionsRange = "*"
+        modid = NovaOverlay.MODID,
+        name = NovaOverlay.NAME,
+        version = NovaOverlay.VERSION,
+        clientSideOnly = true,
+        acceptedMinecraftVersions = "[1.8.9]"
 )
-public class ACPod {
+public class NovaOverlay {
 
-    public static final String MODID = "acpodghost";
-    public static final String NAME = "AC POD Ghost";
-    public static final String VERSION = "2.1";
+    public static final String MODID = "novaoverlay";
+    public static final String NAME = "NovaOverlay";
+    public static final String VERSION = "1.0";
 
     @Mod.Instance(MODID)
-    public static ACPod INSTANCE;
+    public static NovaOverlay INSTANCE;
 
     @SidedProxy(clientSide = "com.acpod.client.proxy.ClientProxy", serverSide = "com.acpod.client.proxy.CommonProxy")
     public static CommonProxy proxy;

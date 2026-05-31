@@ -3,6 +3,7 @@ package com.acpod.client.config;
 import com.acpod.client.module.Module;
 import com.acpod.client.module.ModuleManager;
 import com.acpod.client.module.setting.BooleanSetting;
+import com.acpod.client.module.setting.ModeSetting;
 import com.acpod.client.module.setting.NumberSetting;
 import com.acpod.client.module.setting.Setting;
 
@@ -20,7 +21,11 @@ public final class ConfigManager {
         if (!configDir.exists()) {
             configDir.mkdirs();
         }
-        configFile = new File(configDir, "acpodghost.cfg");
+        configFile = new File(configDir, "novaoverlay.cfg");
+        File legacy = new File(configDir, "nengueclient-mod.cfg");
+        if (!configFile.exists() && legacy.exists()) {
+            legacy.renameTo(configFile);
+        }
     }
 
     public static void load() {
@@ -65,6 +70,8 @@ public final class ConfigManager {
                     }
                 } else if (setting instanceof BooleanSetting) {
                     ((BooleanSetting) setting).set("true".equalsIgnoreCase(props.getProperty(settingKey)));
+                } else if (setting instanceof ModeSetting) {
+                    ((ModeSetting) setting).set(props.getProperty(settingKey));
                 }
             }
         }
@@ -87,7 +94,7 @@ public final class ConfigManager {
         FileOutputStream out = null;
         try {
             out = new FileOutputStream(configFile);
-            props.store(out, "AC POD Ghost Client 1.8.9");
+            props.store(out, "NovaOverlay 1.8.9");
         } catch (IOException ignored) {
         } finally {
             closeQuietly(out);

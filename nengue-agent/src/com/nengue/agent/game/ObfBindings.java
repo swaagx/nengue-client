@@ -148,6 +148,47 @@ public final class ObfBindings {
         return null;
     }
 
+    public static Object getPointedEntityViaField(Object minecraft, Class<?> mcClass, String mopFieldName) {
+        if (minecraft == null || mopFieldName == null) {
+            return null;
+        }
+        try {
+            Field mopField = ReflectFields.findField(mcClass, mopFieldName);
+            if (mopField == null) {
+                for (Field f : mcClass.getDeclaredFields()) {
+                    if (f.getName().equals(mopFieldName)) {
+                        mopField = f;
+                        break;
+                    }
+                }
+            }
+            if (mopField == null) {
+                return null;
+            }
+            mopField.setAccessible(true);
+            Object mop = mopField.get(minecraft);
+            if (mop == null) {
+                return null;
+            }
+            Object ent = ReflectFields.getField(mop, "entityHit", "field_72308_g", "entity");
+            if (ent != null) {
+                return ent;
+            }
+            for (Field f : mop.getClass().getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers())) {
+                    continue;
+                }
+                f.setAccessible(true);
+                Object val = f.get(mop);
+                if (val != null && ObfEntityUtil.looksLikeEntity(val.getClass())) {
+                    return val;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     public static Object getPointedEntity(Object minecraft, Class<?> mcClass) {
         if (minecraft == null) {
             return null;
@@ -208,11 +249,11 @@ public final class ObfBindings {
         }
 
         List<Field> doubles = ObfEntityUtil.collectDoubleFields(playerClass);
-        int idx = 0;
-        if (doubles.size() >= 6) {
+        int idx = ObfBytecode.findBestMotionIndex(player, doubles);
+        if (idx < 0 && doubles.size() >= 6) {
             idx = 3;
         }
-        if (doubles.size() >= idx + 3) {
+        if (idx >= 0 && doubles.size() >= idx + 3) {
             out[0] = doubles.get(idx);
             out[1] = doubles.get(idx + 1);
             out[2] = doubles.get(idx + 2);
@@ -220,6 +261,11 @@ public final class ObfBindings {
             out[1].setAccessible(true);
             out[2].setAccessible(true);
         }
+    }
+
+    public static int getMotionIndex(Object player, Class<?> playerClass, Field motionX) {
+        List<Field> doubles = ObfEntityUtil.collectDoubleFields(playerClass);
+        return ObfBytecode.resolveMotionIndex(player, doubles, motionX);
     }
 
     private static Field findDoubleFieldNamed(Class<?> c, String... names) throws NoSuchFieldException {

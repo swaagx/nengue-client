@@ -20,6 +20,10 @@ public final class PlayerTransformer implements Opcodes {
         if (bytes == null) {
             return null;
         }
+        String living = com.nengue.agent.game.ObfBytecode.findLivingUpdateMethod(bytes);
+        if (living != null) {
+            return living;
+        }
         String named = namedLivingUpdate(bytes);
         if (named != null) {
             return named;
@@ -52,7 +56,7 @@ public final class PlayerTransformer implements Opcodes {
         return size[0];
     }
 
-    static String findLargestVoidMethod(byte[] bytes) {
+    public static String findLargestVoidMethod(byte[] bytes) {
         final String[] bestName = {null};
         final int[] bestSize = {0};
         try {

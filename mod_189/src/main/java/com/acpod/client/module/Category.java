@@ -1,6 +1,7 @@
 package com.acpod.client.module;
 
 public enum Category {
+
     COMBAT("Combat"),
     MOVEMENT("Movement"),
     PLAYER("Player"),

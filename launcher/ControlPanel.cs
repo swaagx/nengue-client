@@ -293,14 +293,15 @@ namespace NengueClient
             _reachOn.Checked = GetBool(p, "reach.enabled", true);
             _reachVal.Value = (int)(GetDouble(p, "reach.value", 6.0) * 10);
             _velOn.Checked = GetBool(p, "velocity.enabled", true);
-            _velH.Value = (int)GetDouble(p, "velocity.horizontal", 0);
-            _velV.Value = (int)GetDouble(p, "velocity.vertical", 0);
+            _velH.Value = (int)GetDouble(p, "velocity.horizontal", 100);
+            _velV.Value = (int)GetDouble(p, "velocity.vertical", 100);
             _speedOn.Checked = GetBool(p, "speed.enabled", false);
             _speedMult.Value = (int)(GetDouble(p, "speed.mult", 1.6) * 10);
             _flyOn.Checked = GetBool(p, "fly.enabled", false);
             _flySpd.Value = (int)(GetDouble(p, "fly.speed", 0.6) * 10);
             _acOn.Checked = GetBool(p, "autoclick.enabled", false);
             _loading = false;
+            SaveConfig();
         }
 
         private void SaveConfig()

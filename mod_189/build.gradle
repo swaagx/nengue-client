@@ -1,6 +1,6 @@
 buildscript {
     repositories {
-        jcenter()
+        mavenCentral()
         maven { url = 'https://files.minecraftforge.net/maven' }
     }
     dependencies {
@@ -10,9 +10,9 @@ buildscript {
 
 apply plugin: 'net.minecraftforge.gradle.forge'
 
-version = '2.1'
-group = 'com.acpod.client'
-archivesBaseName = 'ACPodGhost'
+version = '1.0'
+group = 'com.nova.overlay'
+archivesBaseName = 'NovaOverlay-1.8.9'
 
 sourceCompatibility = targetCompatibility = '1.8'
 compileJava {
@@ -37,3 +37,25 @@ processResources {
         exclude 'mcmod.info'
     }
 }
+
+def userHome = System.getProperty('user.home')
+def forgeModsDir = "${userHome}/AppData/Roaming/.minecraft/mods"
+def lunarForgeModsDir = "${userHome}/.lunarclient/profiles/lunar/1.8/mods/forge-1.8.9"
+
+task copyToForgeMods(type: Copy, dependsOn: 'build') {
+    from jar.archivePath
+    into forgeModsDir
+    doFirst {
+        file(forgeModsDir).mkdirs()
+    }
+}
+
+task copyToLunarForgeMods(type: Copy, dependsOn: 'build') {
+    from jar.archivePath
+    into lunarForgeModsDir
+    doFirst {
+        file(lunarForgeModsDir).mkdirs()
+    }
+}
+
+build.finalizedBy copyToForgeMods, copyToLunarForgeMods

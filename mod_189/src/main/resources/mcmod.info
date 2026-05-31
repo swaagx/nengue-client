@@ -1,14 +1,14 @@
 [
 {
-  "modid": "acpodghost",
-  "name": "AC POD Ghost",
-  "description": "Ghost client 1.8.9 - Reach, Velocity, AutoClick, ClickGUI. Right Shift = menu.",
+  "modid": "novaoverlay",
+  "name": "NovaOverlay",
+  "description": "Performance overlay and visual helpers for Minecraft 1.8.9.",
   "version": "${version}",
   "mcversion": "${mcversion}",
   "url": "",
   "updateUrl": "",
-  "authorList": ["0809"],
-  "credits": "AC POD by 0809",
+  "authorList": ["Nova"],
+  "credits": "",
   "logoFile": "",
   "screenshots": [],
   "dependencies": []

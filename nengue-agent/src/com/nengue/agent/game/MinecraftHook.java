@@ -1,5 +1,9 @@
 package com.nengue.agent.game;
 
+import com.nengue.agent.config.NengueConfig;
+import com.nengue.agent.hook.ReachHookInstaller;
+import com.nengue.agent.game.ObfCombat;
+
 import java.lang.instrument.Instrumentation;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -28,6 +32,7 @@ public final class MinecraftHook {
 
     private Method attackEntity;
     private Method clickMouseMethod;
+    private Method swingItemMethod;
     private Field blockReachDistance;
     private Method scheduleTask;
     private Method displayGuiScreen;
@@ -42,6 +47,12 @@ public final class MinecraftHook {
     private Object lastPlayerRef;
     private String motionMode = "none";
     private String lastBindError = "";
+    private boolean motionValidated;
+    private int motionIndex = -1;
+    private String objectMouseOverName;
+    private String mopClassName;
+    private String reachMethodName = "none";
+    private String clickMethodName = "none";
 
     public MinecraftHook(Instrumentation inst) {
         this.inst = inst;
@@ -68,19 +79,35 @@ public final class MinecraftHook {
     }
 
     public boolean isMotionReady() {
-        return player != null && (motionX != null || deltaMovement != null);
+        return player != null && motionValidated && motionX != null;
+    }
+
+    public boolean isMotionValidated() {
+        return motionValidated;
+    }
+
+    public int getMotionIndex() {
+        return motionIndex;
     }
 
     public boolean isReachBound() {
-        return playerController != null && (blockReachDistance != null || ObfBindings.findBlockReach(playerController) != null);
+        return playerController != null
+                && (!"none".equals(ReachHookInstaller.getHookedMethod())
+                || blockReachDistance != null);
     }
 
     public String getBindDiagnostics() {
         String reach = blockReachDistance != null ? blockReachDistance.getName() : "none";
         String attack = attackEntity != null ? attackEntity.getName() : "none";
         String mot = motionX != null ? motionX.getName() + "," + motionY.getName() + "," + motionZ.getName() : "none";
-        String click = clickMouseMethod != null ? clickMouseMethod.getName() : "none";
-        return "reach_f=" + reach + " atk=" + attack + " mot=" + mot + " click=" + click;
+        return "reach_f=" + reach + " reach_hook=" + ReachHookInstaller.getHookedMethod()
+                + " atk=" + attack + " mot=" + mot + " mot_idx=" + motionIndex
+                + " mot_valid=" + motionValidated + " click=" + clickMethodName
+                + " mop=" + (objectMouseOverName != null ? objectMouseOverName : "none");
+    }
+
+    public Object getPlayerController() {
+        return playerController;
     }
 
     public boolean isCapabilitiesBound() {
@@ -286,8 +313,18 @@ public final class MinecraftHook {
             }
             bindController();
             bindCapabilities();
+            scanBytecodeBindings();
+            ReachHookInstaller.tryInstall(inst, this);
+            java.util.List<Field> doubles = ObfEntityUtil.collectDoubleFields(player.getClass());
+            motionIndex = ObfBytecode.resolveMotionIndex(player, doubles, motionX);
+            motionValidated = motionX != null && motionY != null && motionZ != null && motionIndex >= 3;
+            if (motionValidated) {
+                motionValidated = ObfBytecode.writeProbe(motionY, player);
+            }
             if (motionX == null && deltaMovement == null) {
                 lastBindError = "motion_unbound";
+            } else if (!motionValidated && motionX != null) {
+                lastBindError = "motion_invalid";
             } else {
                 lastBindError = "";
             }
@@ -311,6 +348,57 @@ public final class MinecraftHook {
         blockReachDistance = null;
         playerController = null;
         motionMode = "none";
+        motionValidated = false;
+        motionIndex = -1;
+        objectMouseOverName = null;
+        clickMethodName = "none";
+    }
+
+    private void scanBytecodeBindings() {
+        if (minecraftClass == null) {
+            return;
+        }
+        byte[] mcBytes = ObfBytecode.classBytes(inst, minecraftClass);
+        if (clickMouseMethod == null && mcBytes != null) {
+            String click = ObfBytecode.findClickMouse(mcBytes);
+            if (click != null) {
+                clickMouseMethod = ObfBytecode.resolveMethod(minecraftClass, click, "()V");
+                clickMethodName = click;
+            }
+        }
+        if (objectMouseOverName == null) {
+            mopClassName = ObfBytecode.findMovingObjectPositionClass(inst);
+            byte[] mopBytes = null;
+            if (mopClassName != null) {
+                try {
+                    Class<?> mop = Class.forName(mopClassName, false, gameLoader);
+                    mopBytes = ObfBytecode.classBytes(inst, mop);
+                } catch (Throwable ignored) {
+                }
+            }
+            if (mcBytes != null) {
+                objectMouseOverName = ObfBytecode.findObjectMouseOverField(mcBytes, mopBytes);
+            }
+        }
+        if (playerController != null && attackEntity == null) {
+            byte[] ctrlBytes = ObfBytecode.classBytes(inst, playerController.getClass());
+            String playerInternal = player != null
+                    ? player.getClass().getName().replace('.', '/') : null;
+            String atkName = ObfBytecode.findAttackEntityMethod(ctrlBytes, playerInternal);
+            if (atkName != null) {
+                for (Method m : playerController.getClass().getMethods()) {
+                    if (!m.getName().equals(atkName) || m.getReturnType() != void.class) {
+                        continue;
+                    }
+                    if (m.getParameterTypes().length == 2) {
+                        m.setAccessible(true);
+                        attackEntity = m;
+                        break;
+                    }
+                }
+            }
+        }
+        reachMethodName = ReachHookInstaller.getHookedMethod();
     }
 
     public Object getPlayer() {
@@ -326,18 +414,12 @@ public final class MinecraftHook {
     }
 
     public void setMotion(double mx, double my, double mz) throws Exception {
-        if (motionX != null && motionY != null && motionZ != null) {
-            motionX.setDouble(player, mx);
-            motionY.setDouble(player, my);
-            motionZ.setDouble(player, mz);
+        if (!motionValidated || motionX == null) {
             return;
         }
-        if (deltaMovement != null) {
-            Object vec = deltaMovement.get(player);
-            if (vec != null) {
-                setVec3(vec, mx, my, mz);
-            }
-        }
+        motionX.setDouble(player, mx);
+        motionY.setDouble(player, my);
+        motionZ.setDouble(player, mz);
     }
 
     private static void setVec3(Object vec, double x, double y, double z) throws Exception {
@@ -357,16 +439,33 @@ public final class MinecraftHook {
     }
 
     public void applyFly(boolean enabled, boolean up, boolean down, double speed) throws Exception {
-        if (!enabled || !isMotionReady()) {
+        if (!enabled || !motionValidated || motionY == null) {
             return;
         }
-        if (!up && !down) {
-            return;
-        }
-        if (motionY != null) {
-            motionY.setDouble(player, up ? speed : -speed);
+        if (up) {
+            motionY.setDouble(player, speed);
+        } else if (down) {
+            motionY.setDouble(player, -speed);
+        } else {
+            double my = motionY.getDouble(player);
+            if (my < 0.0D) {
+                motionY.setDouble(player, 0.0D);
+            }
         }
         setNoFall(true);
+    }
+
+    public void setMotionY(double my) throws Exception {
+        if (motionValidated && motionY != null) {
+            motionY.setDouble(player, my);
+        }
+    }
+
+    public void setMotionXZ(double mx, double mz) throws Exception {
+        if (motionValidated && motionX != null && motionZ != null) {
+            motionX.setDouble(player, mx);
+            motionZ.setDouble(player, mz);
+        }
     }
 
     private void bindCapabilities() {
@@ -453,7 +552,40 @@ public final class MinecraftHook {
     }
 
     public Object getPointedEntity() {
+        if (objectMouseOverName != null && minecraft != null) {
+            Object ent = ObfBindings.getPointedEntityViaField(minecraft, minecraftClass, objectMouseOverName);
+            if (ent != null) {
+                return ent;
+            }
+        }
         return ObfBindings.getPointedEntity(minecraft, minecraftClass);
+    }
+
+    public void doAutoAttack() throws Exception {
+        double reach = Math.min(NengueConfig.reach, 6.0);
+        Object entity = ObfCombat.findAttackTarget(this, reach);
+        if (entity != null && attackEntity != null && playerController != null && player != null) {
+            attackEntity.invoke(playerController, player, entity);
+            swingItem();
+            return;
+        }
+        if (clickMouseMethod != null) {
+            clickMouseMethod.invoke(minecraft);
+            return;
+        }
+        leftClick();
+    }
+
+    public void swingItem() throws Exception {
+        if (player == null) {
+            return;
+        }
+        if (swingItemMethod == null) {
+            swingItemMethod = findVoidMethod(player.getClass(), "swingItem", "func_71038_i");
+        }
+        if (swingItemMethod != null) {
+            swingItemMethod.invoke(player);
+        }
     }
 
     public void leftClick() throws Exception {
@@ -1261,26 +1393,10 @@ public final class MinecraftHook {
         if (motionX == null || player == null) {
             return false;
         }
-        try {
-            java.util.List<Field> doubles = ObfEntityUtil.collectDoubleFields(player.getClass());
-            if (doubles.isEmpty()) {
-                return true;
-            }
-            if (motionX == doubles.get(0)) {
-                return false;
-            }
-            double motMax = Math.max(Math.abs(motionX.getDouble(player)),
-                    Math.max(Math.abs(motionY.getDouble(player)), Math.abs(motionZ.getDouble(player))));
-            double posMax = Math.abs(doubles.get(0).getDouble(player));
-            if (doubles.size() >= 3) {
-                posMax = Math.max(posMax, Math.max(
-                        Math.abs(doubles.get(1).getDouble(player)),
-                        Math.abs(doubles.get(2).getDouble(player))));
-            }
-            return motMax < Math.max(4.0D, posMax * 0.25D);
-        } catch (Throwable t) {
-            return true;
-        }
+        java.util.List<Field> doubles = ObfEntityUtil.collectDoubleFields(player.getClass());
+        motionIndex = ObfBytecode.resolveMotionIndex(player, doubles, motionX);
+        motionValidated = motionIndex >= 3 && ObfBytecode.writeProbe(motionY, player);
+        return motionValidated;
     }
 
     private void bindMovementInput(Class<?> playerClass) throws IllegalAccessException {

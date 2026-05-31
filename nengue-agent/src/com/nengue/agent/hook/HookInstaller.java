@@ -9,7 +9,7 @@ import java.lang.instrument.Instrumentation;
 
 public final class HookInstaller {
 
-    public static final String BUILD = "v20";
+    public static final String BUILD = "v23";
 
     private static volatile boolean installed;
     private static volatile String installedOn;
@@ -17,6 +17,7 @@ public final class HookInstaller {
     private static volatile Instrumentation instrumentation;
     private static final MinecraftTransformer TRANSFORMER = new MinecraftTransformer();
     private static final PlayerTransformer PLAYER_TRANSFORMER = new PlayerTransformer();
+    private static final ReachTransformer REACH_TRANSFORMER = ReachHookInstaller.getTransformer();
 
     private HookInstaller() {
     }
@@ -38,6 +39,10 @@ public final class HookInstaller {
                 byte[] playerPatch = PLAYER_TRANSFORMER.transform(className, classfileBuffer);
                 if (playerPatch != null) {
                     return playerPatch;
+                }
+                byte[] reachPatch = REACH_TRANSFORMER.transform(className, classfileBuffer);
+                if (reachPatch != null) {
+                    return reachPatch;
                 }
                 String dotted = className.replace('/', '.');
                 if (dotted.indexOf('$') >= 0 || ClassScanner.isPackageBlacklisted(dotted)) {

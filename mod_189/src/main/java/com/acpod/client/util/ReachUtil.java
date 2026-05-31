@@ -15,8 +15,12 @@ public final class ReachUtil {
     }
 
     public static Entity getEntityInReach(EntityPlayer player, double reach) {
+        return getEntityInReach(player, reach, false);
+    }
+
+    public static Entity getEntityInReach(EntityPlayer player, double reach, boolean playersOnly) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc.theWorld == null) {
+        if (mc.theWorld == null || player == null) {
             return null;
         }
 
@@ -35,6 +39,12 @@ public final class ReachUtil {
         );
 
         for (Entity entity : entities) {
+            if (entity.isDead || entity == player) {
+                continue;
+            }
+            if (playersOnly && !(entity instanceof EntityPlayer)) {
+                continue;
+            }
             if (!entity.canBeCollidedWith()) {
                 continue;
             }
@@ -58,5 +68,25 @@ public final class ReachUtil {
         }
 
         return pointed;
+    }
+
+    public static Entity getPointedEntity(Minecraft mc) {
+        if (mc == null) {
+            return null;
+        }
+        MovingObjectPosition mop = mc.objectMouseOver;
+        if (mop != null && mop.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY && mop.entityHit != null) {
+            return mop.entityHit;
+        }
+        try {
+            java.lang.reflect.Field field = Minecraft.class.getDeclaredField("pointedEntity");
+            field.setAccessible(true);
+            Object value = field.get(mc);
+            if (value instanceof Entity) {
+                return (Entity) value;
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
     }
 }

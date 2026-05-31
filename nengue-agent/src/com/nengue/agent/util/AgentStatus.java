@@ -33,7 +33,8 @@ public final class AgentStatus {
             return;
         }
         bindInfo = "reach=" + hook.isReachBound()
-                + " motion=" + hook.isMotionReady()
+                + " mot_valid=" + hook.isMotionValidated()
+                + " mot_idx=" + hook.getMotionIndex()
                 + " ctrl=" + hook.getControllerClassName();
     }
 
@@ -63,6 +64,8 @@ public final class AgentStatus {
             }
             w.println("fly_cfg=" + NengueConfig.flyEnabled);
             w.println("reach_cfg=" + NengueConfig.reachEnabled);
+            w.println("autoclick_cfg=" + NengueConfig.autoClickEnabled);
+            w.println("velocity_cfg=" + NengueConfig.velocityEnabled);
             if (hook != null) {
                 w.println("mc_class=" + hook.getMinecraftClassName());
                 w.println("player_class=" + hook.getPlayerClassName());
@@ -74,9 +77,13 @@ public final class AgentStatus {
             w.println("error=" + lastError);
             w.println("panel=external");
             w.println("asm=" + com.nengue.agent.hook.TickHook.isAsmActive());
+            w.println("player_asm=" + com.nengue.agent.hook.TickHook.isPlayerHookActive());
             w.println("player_hook=" + com.nengue.agent.hook.PlayerHook.getHookedClass()
                     + "." + com.nengue.agent.hook.PlayerHook.getHookedMethod());
             w.println("player_hook_fail=" + com.nengue.agent.hook.PlayerHook.getLastFail());
+            w.println("reach_hook=" + com.nengue.agent.hook.ReachHookInstaller.getHookedClass()
+                    + "." + com.nengue.agent.hook.ReachHookInstaller.getHookedMethod());
+            w.println("reach_hook_fail=" + com.nengue.agent.hook.ReachHookInstaller.getLastFail());
             w.close();
         } catch (Throwable ignored) {
         }

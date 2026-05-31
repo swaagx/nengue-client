@@ -2,6 +2,7 @@ package com.nengue.agent.modules;
 
 import com.nengue.agent.config.NengueConfig;
 import com.nengue.agent.game.MinecraftHook;
+import com.nengue.agent.game.ObfCombat;
 import com.nengue.agent.util.AgentStatus;
 import com.nengue.agent.util.WinKeys;
 
@@ -23,21 +24,36 @@ public final class ModuleRunner {
         this.hook = hook;
     }
 
-    public void tick() {
+    public void tickCombat() {
         try {
+            NengueConfig.reloadIfModified();
             if (NengueConfig.reachEnabled) {
                 hook.setBlockReach((float) Math.min(NengueConfig.reach, 6.0));
             }
-            if (hook.isMotionReady()) {
-                applyVelocity();
-                applySpeed();
-                applyFly();
-            }
             applyAutoClick();
-            AgentStatus.moduleOk(hook);
         } catch (Throwable t) {
             AgentStatus.setError(t.getClass().getSimpleName() + ": " + t.getMessage());
         }
+    }
+
+    public void tickMovement() {
+        try {
+            NengueConfig.reloadIfModified();
+            if (!hook.isMotionReady()) {
+                return;
+            }
+            applyVelocity();
+            applySpeed();
+            applyFly();
+        } catch (Throwable t) {
+            AgentStatus.setError(t.getClass().getSimpleName() + ": " + t.getMessage());
+        }
+    }
+
+    public void tick() {
+        tickCombat();
+        tickMovement();
+        AgentStatus.moduleOk(hook);
     }
 
     private void applyVelocity() throws Exception {
@@ -66,7 +82,8 @@ public final class ModuleRunner {
             my *= v;
         }
 
-        hook.setMotion(mx, my, mz);
+        hook.setMotionY(my);
+        hook.setMotionXZ(mx, mz);
     }
 
     private void applySpeed() throws Exception {
@@ -94,9 +111,8 @@ public final class ModuleRunner {
         }
 
         double base = 0.2873D * NengueConfig.speedMult;
-        hook.setMotion(
+        hook.setMotionXZ(
                 f * base * -Math.sin(yawRad) + s * base * Math.cos(yawRad),
-                hook.getMotionY(),
                 f * base * Math.cos(yawRad) + s * base * Math.sin(yawRad)
         );
     }
@@ -143,7 +159,7 @@ public final class ModuleRunner {
             return;
         }
 
-        hook.leftClick();
+        hook.doAutoAttack();
         lastClick = System.currentTimeMillis();
         lmbWasDown = down;
     }

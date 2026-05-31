@@ -13,6 +13,8 @@ public abstract class Module {
     protected static final Minecraft mc = Minecraft.getMinecraft();
 
     public final String name;
+    /** Nome camuflado exibido no HUD / fora do menu. */
+    public final String displayName;
     public final Category category;
     public final String description;
     public int keyBind;
@@ -20,8 +22,9 @@ public abstract class Module {
 
     private final List<Setting<?>> settings = new ArrayList<Setting<?>>();
 
-    protected Module(String name, Category category, int keyBind, String description) {
+    protected Module(String name, String displayName, Category category, int keyBind, String description) {
         this.name = name;
+        this.displayName = displayName;
         this.category = category;
         this.keyBind = keyBind;
         this.description = description;

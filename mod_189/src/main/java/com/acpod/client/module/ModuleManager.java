@@ -1,16 +1,19 @@
 package com.acpod.client.module;
 
 import com.acpod.client.module.impl.combat.AutoClickModule;
-import com.acpod.client.module.impl.combat.BlockHitModule;
+import com.acpod.client.module.impl.combat.FakeLagModule;
 import com.acpod.client.module.impl.combat.ReachModule;
 import com.acpod.client.module.impl.combat.VelocityModule;
-import com.acpod.client.module.impl.combat.WTapModule;
-import com.acpod.client.module.impl.movement.AutoSprintModule;
-import com.acpod.client.module.impl.movement.BridgeAssistModule;
+import com.acpod.client.module.impl.movement.FlyModule;
+import com.acpod.client.module.impl.movement.JesusModule;
+import com.acpod.client.module.impl.movement.NoFallModule;
+import com.acpod.client.module.impl.movement.SafeWalkModule;
 import com.acpod.client.module.impl.movement.SpeedModule;
+import com.acpod.client.module.impl.player.AutoPlaceModule;
 import com.acpod.client.module.impl.player.FastPlaceModule;
-import com.acpod.client.module.impl.render.FullBrightModule;
 import com.acpod.client.module.impl.render.HudModule;
+import com.acpod.client.module.impl.render.WallhackModule;
+import com.acpod.client.module.impl.render.XrayModule;
 import org.lwjgl.input.Keyboard;
 
 import java.util.ArrayList;
@@ -26,17 +29,20 @@ public final class ModuleManager {
 
     public static void init() {
         modules.clear();
+        register(new HudModule());
         register(new ReachModule());
         register(new VelocityModule());
         register(new AutoClickModule());
-        register(new WTapModule());
-        register(new BlockHitModule());
-        register(new AutoSprintModule());
+        register(new FakeLagModule());
         register(new SpeedModule());
-        register(new BridgeAssistModule());
+        register(new FlyModule());
+        register(new NoFallModule());
+        register(new JesusModule());
+        register(new SafeWalkModule());
         register(new FastPlaceModule());
-        register(new FullBrightModule());
-        register(new HudModule());
+        register(new AutoPlaceModule());
+        register(new WallhackModule());
+        register(new XrayModule());
     }
 
     private static void register(Module module) {

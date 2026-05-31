@@ -15,6 +15,7 @@ public final class TickHook {
     private static ModuleRunner modules;
     private static volatile boolean announced;
     private static volatile long lastAsmTickMs;
+    private static volatile long lastPlayerTickMs;
     private static volatile long lastModuleMs;
     private static volatile boolean bootstrapPending;
 
@@ -33,8 +34,18 @@ public final class TickHook {
 
     /** Movement cheats — injected into player onLivingUpdate (mid tick, game thread). */
     public static void onPlayerUpdate() {
-        lastAsmTickMs = System.currentTimeMillis();
-        runModules();
+        lastPlayerTickMs = System.currentTimeMillis();
+        if (hook == null || modules == null) {
+            return;
+        }
+        try {
+            NengueConfig.reloadIfModified();
+            if (hook.refresh()) {
+                modules.tickMovement();
+            }
+        } catch (Throwable t) {
+            AgentStatus.setError(t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName());
+        }
     }
 
     /** End-of-frame fallback from Minecraft game loop. */
@@ -43,7 +54,6 @@ public final class TickHook {
         runModules();
     }
 
-    /** Called from bootstrap when ASM hook is inactive — queued onto game thread. */
     public static boolean claimBootstrap() {
         if (isAsmActive() || bootstrapPending) {
             return false;
@@ -62,6 +72,10 @@ public final class TickHook {
 
     public static boolean isAsmActive() {
         return System.currentTimeMillis() - lastAsmTickMs < 400L;
+    }
+
+    public static boolean isPlayerHookActive() {
+        return System.currentTimeMillis() - lastPlayerTickMs < 400L;
     }
 
     private static void runModules() {
@@ -84,9 +98,13 @@ public final class TickHook {
                     announced = true;
                     hook.sendChatMessage("[NENGUE] Ativo! Painel externo = cheats");
                 }
+                PlayerHook.resetIfBad();
                 PlayerHook.tryInstall(HookInstaller.getInstrumentation(), hook);
-                modules.tick();
+                ReachHookInstaller.tryInstall(HookInstaller.getInstrumentation(), hook);
+                modules.tickCombat();
+                modules.tickMovement();
                 AgentStatus.setError(hook.getLastError());
+                AgentStatus.moduleOk(hook);
             } else if (hook.hasMinecraft()) {
                 AgentStatus.setError(hook.getLastError());
             }

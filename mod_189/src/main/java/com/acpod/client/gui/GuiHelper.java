@@ -42,4 +42,17 @@ public final class GuiHelper {
         GlStateManager.enableTexture2D();
         GlStateManager.disableBlend();
     }
+
+    public static void enableScissor(int x, int y, int width, int height) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
+        net.minecraft.client.gui.ScaledResolution sr = new net.minecraft.client.gui.ScaledResolution(mc);
+        int scale = sr.getScaleFactor();
+        int screenH = sr.getScaledHeight();
+        org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST);
+        org.lwjgl.opengl.GL11.glScissor(x * scale, (screenH - y - height) * scale, width * scale, height * scale);
+    }
+
+    public static void disableScissor() {
+        org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_SCISSOR_TEST);
+    }
 }
